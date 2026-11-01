@@ -1,9 +1,3 @@
-@page
-@model IndexModel
-@{
-    Layout = null;
-    var pt = new System.Globalization.CultureInfo("pt-PT");
-}
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -40,7 +34,7 @@
         input, select {
             width: 100%; padding: 12px 14px; font-size: 1rem;
             border: 1.5px solid var(--border); border-radius: 10px; outline: none;
-            transition: border-color .15s, box-shadow .15s; background: #fff;
+            transition: border-color .15s, box-shadow .15s; background: #fff; color: var(--text);
         }
         input:focus, select:focus {
             border-color: var(--accent); box-shadow: 0 0 0 4px rgba(99,102,241,.15);
@@ -60,6 +54,7 @@
         .result .value { font-size: 2rem; font-weight: 700; color: #047857; margin-top: 4px; }
         .result .note { font-size: .85rem; color: var(--muted); margin-top: 6px; }
         .error { background: #fef2f2; border: 1.5px solid var(--err); color: #b91c1c; }
+        [hidden] { display: none !important; }
     </style>
 </head>
 <body>
@@ -68,39 +63,88 @@
         <p class="sub">Calcula a variação de velocidade por unidade de tempo.</p>
         <div class="formula">a = (v<sub>f</sub> − v<sub>i</sub>) / Δt</div>
 
-        <form method="post">
+        <form id="form" novalidate>
             <label for="unidade">Unidade de velocidade</label>
-            <select id="unidade" asp-for="Unidade">
+            <select id="unidade">
                 <option value="ms">metros por segundo (m/s)</option>
                 <option value="kmh">quilómetros por hora (km/h)</option>
             </select>
 
             <label for="vi">Velocidade inicial (v<sub>i</sub>)</label>
-            <input id="vi" asp-for="VelocidadeInicial" inputmode="decimal" placeholder="ex.: 0" autocomplete="off" />
+            <input id="vi" inputmode="decimal" placeholder="ex.: 0" autocomplete="off" />
 
             <label for="vf">Velocidade final (v<sub>f</sub>)</label>
-            <input id="vf" asp-for="VelocidadeFinal" inputmode="decimal" placeholder="ex.: 20" autocomplete="off" />
+            <input id="vf" inputmode="decimal" placeholder="ex.: 20" autocomplete="off" />
 
             <label for="dt">Intervalo de tempo (Δt) em segundos</label>
-            <input id="dt" asp-for="Tempo" inputmode="decimal" placeholder="ex.: 5" autocomplete="off" />
+            <input id="dt" inputmode="decimal" placeholder="ex.: 5" autocomplete="off" />
 
             <button type="submit">Calcular</button>
         </form>
 
-        @if (Model.Erro is not null)
-        {
-            <div class="error">@Model.Erro</div>
-        }
-        else if (Model.Resultado is double r)
-        {
-            <div class="result">
-                <div class="label">Aceleração média</div>
-                <div class="value">@r.ToString("0.####", pt) m/s²</div>
-                <div class="note">
-                    @(r > 0 ? "A velocidade aumentou." : r < 0 ? "A velocidade diminuiu (desaceleração)." : "A velocidade manteve-se constante.")
-                </div>
-            </div>
-        }
+        <div id="erro" class="error" hidden></div>
+
+        <div id="resultado" class="result" hidden>
+            <div class="label">Aceleração média</div>
+            <div class="value" id="valor"></div>
+            <div class="note" id="nota"></div>
+        </div>
     </main>
+
+    <script>
+        const form = document.getElementById("form");
+        const erro = document.getElementById("erro");
+        const resultado = document.getElementById("resultado");
+        const valor = document.getElementById("valor");
+        const nota = document.getElementById("nota");
+
+        // Aceita vírgula ou ponto nos decimais
+        function lerNumero(id) {
+            const texto = document.getElementById(id).value.trim().replace(",", ".");
+            if (texto === "") return NaN;
+            return Number(texto);
+        }
+
+        function mostrarErro(mensagem) {
+            resultado.hidden = true;
+            erro.textContent = mensagem;
+            erro.hidden = false;
+        }
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            erro.hidden = true;
+
+            let vi = lerNumero("vi");
+            let vf = lerNumero("vf");
+            const dt = lerNumero("dt");
+
+            if (Number.isNaN(vi) || Number.isNaN(vf) || Number.isNaN(dt)) {
+                mostrarErro("Preenche todos os campos com números válidos.");
+                return;
+            }
+            if (dt <= 0) {
+                mostrarErro("O intervalo de tempo tem de ser maior que zero.");
+                return;
+            }
+
+            // Converte km/h para m/s, se necessário
+            if (document.getElementById("unidade").value === "kmh") {
+                vi /= 3.6;
+                vf /= 3.6;
+            }
+
+            // a = (vf − vi) / Δt
+            const a = (vf - vi) / dt;
+
+            valor.textContent =
+                a.toLocaleString("pt-PT", { maximumFractionDigits: 4 }) + " m/s²";
+            nota.textContent =
+                a > 0 ? "A velocidade aumentou."
+                : a < 0 ? "A velocidade diminuiu (desaceleração)."
+                : "A velocidade manteve-se constante.";
+            resultado.hidden = false;
+        });
+    </script>
 </body>
 </html>
