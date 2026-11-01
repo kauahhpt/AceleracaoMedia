@@ -1,0 +1,106 @@
+@page
+@model IndexModel
+@{
+    Layout = null;
+    var pt = new System.Globalization.CultureInfo("pt-PT");
+}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aceleração Média</title>
+    <style>
+        :root {
+            --bg1: #0f172a; --bg2: #312e81;
+            --card: #ffffff; --text: #1e293b; --muted: #64748b;
+            --accent: #6366f1; --accent-dark: #4f46e5;
+            --ok: #10b981; --err: #ef4444; --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, var(--bg1), var(--bg2));
+            color: var(--text);
+        }
+        .card {
+            width: 100%; max-width: 440px; background: var(--card);
+            border-radius: 20px; padding: 32px;
+            box-shadow: 0 25px 60px rgba(0,0,0,.35);
+        }
+        h1 { margin: 0 0 4px; font-size: 1.6rem; }
+        .sub { margin: 0 0 24px; color: var(--muted); font-size: .95rem; }
+        .formula {
+            background: #eef2ff; color: var(--accent-dark); border-radius: 10px;
+            padding: 10px 14px; text-align: center; font-family: Consolas, monospace;
+            margin-bottom: 22px;
+        }
+        label { display: block; font-size: .85rem; font-weight: 600; margin: 14px 0 6px; }
+        input, select {
+            width: 100%; padding: 12px 14px; font-size: 1rem;
+            border: 1.5px solid var(--border); border-radius: 10px; outline: none;
+            transition: border-color .15s, box-shadow .15s; background: #fff;
+        }
+        input:focus, select:focus {
+            border-color: var(--accent); box-shadow: 0 0 0 4px rgba(99,102,241,.15);
+        }
+        button {
+            width: 100%; margin-top: 24px; padding: 14px; font-size: 1rem; font-weight: 600;
+            color: #fff; background: var(--accent); border: 0; border-radius: 10px;
+            cursor: pointer; transition: background .15s, transform .1s;
+        }
+        button:hover { background: var(--accent-dark); }
+        button:active { transform: scale(.98); }
+        .result, .error {
+            margin-top: 22px; padding: 18px; border-radius: 12px; text-align: center;
+        }
+        .result { background: #ecfdf5; border: 1.5px solid var(--ok); }
+        .result .label { color: var(--muted); font-size: .85rem; }
+        .result .value { font-size: 2rem; font-weight: 700; color: #047857; margin-top: 4px; }
+        .result .note { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+        .error { background: #fef2f2; border: 1.5px solid var(--err); color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>Aceleração Média</h1>
+        <p class="sub">Calcula a variação de velocidade por unidade de tempo.</p>
+        <div class="formula">a = (v<sub>f</sub> − v<sub>i</sub>) / Δt</div>
+
+        <form method="post">
+            <label for="unidade">Unidade de velocidade</label>
+            <select id="unidade" asp-for="Unidade">
+                <option value="ms">metros por segundo (m/s)</option>
+                <option value="kmh">quilómetros por hora (km/h)</option>
+            </select>
+
+            <label for="vi">Velocidade inicial (v<sub>i</sub>)</label>
+            <input id="vi" asp-for="VelocidadeInicial" inputmode="decimal" placeholder="ex.: 0" autocomplete="off" />
+
+            <label for="vf">Velocidade final (v<sub>f</sub>)</label>
+            <input id="vf" asp-for="VelocidadeFinal" inputmode="decimal" placeholder="ex.: 20" autocomplete="off" />
+
+            <label for="dt">Intervalo de tempo (Δt) em segundos</label>
+            <input id="dt" asp-for="Tempo" inputmode="decimal" placeholder="ex.: 5" autocomplete="off" />
+
+            <button type="submit">Calcular</button>
+        </form>
+
+        @if (Model.Erro is not null)
+        {
+            <div class="error">@Model.Erro</div>
+        }
+        else if (Model.Resultado is double r)
+        {
+            <div class="result">
+                <div class="label">Aceleração média</div>
+                <div class="value">@r.ToString("0.####", pt) m/s²</div>
+                <div class="note">
+                    @(r > 0 ? "A velocidade aumentou." : r < 0 ? "A velocidade diminuiu (desaceleração)." : "A velocidade manteve-se constante.")
+                </div>
+            </div>
+        }
+    </main>
+</body>
+</html>
